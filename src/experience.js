@@ -502,6 +502,26 @@ export function initExperience() {
 
     /* ---------- Keyboard / wheel / swipe ---------- */
     let wheelLock = false;
+    const TL_EDGE = 6; // px tolerance at track ends
+
+    function timelineAtBottom(track) {
+      if (!track) return true;
+      return track.scrollTop + track.clientHeight >= track.scrollHeight - TL_EDGE;
+    }
+    function timelineAtTop(track) {
+      if (!track) return true;
+      return track.scrollTop <= TL_EDGE;
+    }
+
+    function trySceneFromWheel(deltaY) {
+      if (wheelLock) return false;
+      if (Math.abs(deltaY) < 20) return false;
+      wheelLock = true;
+      if (deltaY > 0) next(); else prev();
+      setTimeout(() => { wheelLock = false; }, reduced ? 320 : 620);
+      return true;
+    }
+
     window.addEventListener("keydown", (e) => {
       if (!journeyStarted && e.key !== "Escape") {
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); startJourney(); }
@@ -528,29 +548,40 @@ export function initExperience() {
     window.addEventListener("wheel", (e) => {
       if (!journeyStarted) return;
       if (document.querySelector(".lightbox.open, .letter-modal.open, .call-overlay.active")) return;
-      // allow vertical timeline scroll inside the track
-      if (e.target.closest && e.target.closest(".timeline-track")) return;
-      if (wheelLock) return;
-      if (Math.abs(e.deltaY) < 20) return;
-      wheelLock = true;
-      if (e.deltaY > 0) next(); else prev();
-      setTimeout(() => { wheelLock = false; }, reduced ? 320 : 620);
+
+      // Inside timeline: scroll the track; only change scene at the ends
+      const track = e.target.closest && e.target.closest(".timeline-track");
+      if (track) {
+        if (e.deltaY > 0 && timelineAtBottom(track)) trySceneFromWheel(e.deltaY);
+        else if (e.deltaY < 0 && timelineAtTop(track)) trySceneFromWheel(e.deltaY);
+        return;
+      }
+
+      trySceneFromWheel(e.deltaY);
     }, { passive: true });
 
     let touchY = null;
-    let touchOnTimeline = false;
+    let touchTimelineTrack = null;
     window.addEventListener("touchstart", (e) => {
       touchY = e.touches[0].clientY;
-      touchOnTimeline = !!(e.target.closest && e.target.closest(".timeline-track"));
+      touchTimelineTrack = (e.target.closest && e.target.closest(".timeline-track")) || null;
     }, { passive: true });
     window.addEventListener("touchend", (e) => {
       if (touchY == null || !journeyStarted) return;
       if (document.querySelector(".lightbox.open, .letter-modal.open, .call-overlay.active")) return;
-      if (touchOnTimeline) { touchY = null; touchOnTimeline = false; return; }
       const dy = touchY - e.changedTouches[0].clientY;
-      if (Math.abs(dy) > 50) { if (dy > 0) next(); else prev(); }
+      const track = touchTimelineTrack;
       touchY = null;
-      touchOnTimeline = false;
+      touchTimelineTrack = null;
+      if (Math.abs(dy) <= 50) return;
+
+      // On timeline track: only leave when swipe goes past last/first item
+      if (track) {
+        if (dy > 0 && timelineAtBottom(track)) next();
+        else if (dy < 0 && timelineAtTop(track)) prev();
+        return;
+      }
+      if (dy > 0) next(); else prev();
     }, { passive: true });
 
     /* ---------- Lightbox ---------- */
@@ -2071,7 +2102,12 @@ export function initExperience() {
       { script: "Para Alana", text: "Se este site fosse um livro, a primeira página seria só o seu nome — escrito devagar, com medo de errar a letra e estragar a magia." },
       { script: "Distância", text: "Brasília e Pernambuco no mapa. No peito, a mesma cidade: a gente. Eu aprendi que saudade também é prova de que o amor está funcionando." },
       { script: "03/08/2024", text: "O dia em que paramos de só gostar e começamos a construir. Obrigado por ter dito sim — com a boca, com o olhar, com a vida." },
-      { script: "Hoje", text: "Feliz aniversário. Que este ano te traga leveza, riso fácil e a certeza de que existe alguém torcendo por você em outra capital — e em todos os fuso horários do coração." }
+      { script: "Hoje", text: "Feliz aniversário. Que este ano te traga leveza, riso fácil e a certeza de que existe alguém torcendo por você em outra capital — e em todos os fuso horários do coração." },
+      { script: "Beleza", text: "Sua beleza não pede flash nem filtro. É o jeito que o dia muda quando você entra nele — suave, inevitável, como se o mundo tivesse ensaiado só pra te enquadrar." },
+      { script: "Olhos", text: "Nos seus olhos eu me perco de propósito. Tem um silêncio que fala, uma calma que me desmonta, e um brilho que me faz lembrar por que eu escolhi te amar todos os dias." },
+      { script: "Sorriso", text: "Seu sorriso é o atalho mais curto entre a saudade e o peito quente. Quando ele aparece, a distância encolhe e eu sou só um homem grato por existir no mesmo tempo que você." },
+      { script: "Presença", text: "Tem uma beleza sua que não cabe em foto: a do jeito que você ocupa o espaço. Mesmo longe, você é a presença que ordena meu caos e deixa o ar mais leve." },
+      { script: "Eternidade", text: "Se eu pudesse escolher um único retrato pra guardar até o fim, seria o instante em que seus olhos me encontram — porque ali, Alana, o tempo para e o amor se explica sozinho." }
     ];
     let pageIndex = 0;
     const bookPage = document.getElementById("bookPage");

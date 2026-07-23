@@ -441,7 +441,7 @@ export default function App() {
                       <div className="book-page-face book-page-front">
                         <p className="script" id="bookScript">Para Alana</p>
                         <p id="bookText">Se este site fosse um livro, a primeira página seria só o seu nome — escrito devagar, com medo de errar a letra e estragar a magia.</p>
-                        <span className="pg-num" id="bookNum">01 / 04</span>
+                        <span className="pg-num" id="bookNum">01 / 09</span>
                       </div>
                       <div className="book-page-face book-page-back" aria-hidden="true"></div>
                     </div>
